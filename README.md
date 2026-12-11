@@ -1,5 +1,7 @@
 # Púlsar
 
+## 👉 [ABRIR LA APP](https://mgm010009.github.io/pulsar/)
+
 Evolución personal en el móvil: pequeñas acciones diarias, conocimientos acumulativos y mejora a largo plazo.
 
 React + Vite, sin servidor ni cuentas. Los datos se guardan solo en el navegador del dispositivo (IndexedDB, base `pulsar`).
@@ -20,6 +22,10 @@ npm test          # valida el contenido y prueba la lógica
 npm run build     # versión final en dist/
 node scripts/iconos.mjs   # vuelve a dibujar los iconos
 ```
+
+## Publicarla
+
+`npm run publicar` prueba, compila y sube la versión final a la rama `gh-pages`, que es la que sirve GitHub Pages.
 
 ## Cómo está organizada
 
