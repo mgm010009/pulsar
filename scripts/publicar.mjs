@@ -12,6 +12,6 @@ rmSync(index, { force: true });
 tryGit('fetch', 'origin', 'gh-pages');
 const parent = tryGit('rev-parse', '--verify', 'refs/remotes/origin/gh-pages');
 execFileSync('git', ['add', '-A', '-f', '.'], { env, cwd: resolve('dist'), stdio: 'ignore' });
-const commit = git('commit-tree', git('write-tree'), ...(parent ? ['-p', parent] : []), '-m', `Publicar ${git('rev-parse', '--short', 'main')}`);
+const commit = git('commit-tree', git('write-tree'), ...(parent ? ['-p', parent] : []), '-m', `Publicar ${git('rev-parse', '--short', 'HEAD')}`);
 execFileSync('git', ['push', 'origin', `${commit}:refs/heads/gh-pages`], { env, stdio: 'inherit' });
 rmSync(index, { force: true });
