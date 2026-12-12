@@ -11,3 +11,7 @@ export const FRASES_EN = unicos(ing['./ingles/frases.js']?.default || [], (v) =>
 export const PREGUNTAS = unicos(cargar(import.meta.glob('./preguntas/*.js', { eager: true })).flat(), (q) => q.id);
 export const PROGRAMAS = cargar(import.meta.glob('./programas/*.js', { eager: true }));
 export const SIMULACIONES = cargar(import.meta.glob('./simulaciones/*.js', { eager: true })).flat();
+export const MENTE = cargar(import.meta.glob('./mente/*.js', { eager: true })).flat();
+const usos = cargar(import.meta.glob('./vocabulario-uso/*.js', { eager: true }));
+export const USO_VOCAB = Object.assign({}, ...usos);
+export const APLICAR = Object.values(import.meta.glob('./aplicar.js', { eager: true }))[0]?.default || {};

@@ -3,12 +3,25 @@
 import { entre, uno } from './util.js';
 
 export const MODOS = {
-  rapidas: { nombre: 'Operaciones rápidas', corto: 'Rápidas', desc: 'Sumas, restas, multiplicaciones y divisiones sueltas.' },
-  combinadas: { nombre: 'Operaciones combinadas', corto: 'Combinadas', desc: 'Paréntesis y prioridad de operaciones, cada vez más largas.' },
-  desafio: { nombre: 'Desafío mental', corto: 'Desafío', desc: 'Porcentajes, fracciones, series y problemas breves.' },
+  rapidas: { nombre: 'Cálculo rápido', corto: 'Rápido', simbolo: '+−', desc: 'Sumas, restas, multiplicaciones y divisiones sueltas.', preguntas: 14, teclado: true },
+  combinadas: { nombre: 'Operaciones combinadas', corto: 'Combinadas', simbolo: '( )', desc: 'Paréntesis y prioridad de operaciones, cada vez más largas.', preguntas: 10, teclado: true },
+  desafio: { nombre: 'Desafío numérico', corto: 'Desafío', simbolo: '%', desc: 'Porcentajes, fracciones, series y problemas breves.', preguntas: 10, teclado: true },
+  mente: { nombre: 'Mente estratégica', corto: 'Mente', simbolo: '◇', desc: 'Lógica, sesgos, decisiones, autocontrol, emprender y algún dilema.', preguntas: 8, teclado: false },
 };
-export const DURACION_S = 300;
 export const NIVEL_MAX = 10;
+export const NIVELES = ['', 'Iniciación', 'Básico', 'Ágil', 'Fluido', 'Sólido', 'Avanzado', 'Experto', 'Élite', 'Maestro', 'Leyenda'];
+export const SUPERADO = 0.8; // precisión para dar un nivel por superado
+
+// Segundos máximos de cada pregunta, según modo, nivel y lo que hay que leer. Más nivel, algo más de tiempo.
+export function limiteS(modo, nivel, p) {
+  const largo = (p?.texto || p?.q || '').length;
+  if (modo === 'rapidas') return Math.round(5 + nivel * 0.9);
+  if (modo === 'combinadas') return Math.round(9 + nivel * 2.4 + largo / 6);
+  if (modo === 'desafio') return Math.round(12 + nivel * 2 + (largo > 40 ? largo / 7 : 0));
+  const lectura = (largo + (p?.op || []).join(' ').length) / 14;
+  return Math.round(Math.min(50, 8 + lectura + (p?.n || 1) * 3));
+}
+export const duracionEstimada = (modo, nivel) => Math.round(MODOS[modo].preguntas * limiteS(modo, nivel, { texto: modo === 'combinadas' ? '(12 + 7) × 3 − 4' : 'x'.repeat(30), q: 'x'.repeat(150), op: ['x'.repeat(150)], n: Math.ceil(nivel / 2) }) * 0.6);
 
 // ——— Evaluador con prioridad: + − × ÷ y paréntesis (también acepta * / -) ———
 export function evaluar(expr) {
@@ -142,3 +155,23 @@ export function resumenSesion(hist) {
   const ms = hist.length ? hist.reduce((a, h) => a + h.ms, 0) / hist.length : 0;
   return { total: hist.length, aciertos: ok, fallos: hist.length - ok, precision: hist.length ? ok / hist.length : 0, msMedio: Math.round(ms), nivelMax: Math.max(0, ...hist.map((h) => h.nivel)) };
 }
+
+// ——— Modo «Mente estratégica»: preguntas de opción múltiple del repertorio ———
+// Nivel 1-10 → dificultad de pregunta 1-5. Evita repetir y reparte categorías dentro de la sesión.
+export function generarMente(pool, nivel, r, evitar = new Set(), catsSesion = []) {
+  const n = Math.ceil(nivel / 2);
+  for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+    let l = pool.filter((q) => q.n === n + d && !evitar.has(q.id));
+    if (!l.length) continue;
+    const nuevas = l.filter((q) => !catsSesion.includes(q.cat)); if (nuevas.length) l = nuevas;
+    const q = l[Math.floor(r() * l.length)];
+    return { id: q.id, tipo: q.cat, q: q.q, op: q.op, ok: q.ok, exp: q.exp, n: q.n, texto: q.id };
+  }
+  if (!pool.length) return null;
+  const q = pool[Math.floor(r() * pool.length)];
+  return { id: q.id, tipo: q.cat, q: q.q, op: q.op, ok: q.ok, exp: q.exp, n: q.n, texto: q.id };
+}
+export const CATS_MENTE = { logica: 'Lógica', agilidad: 'Agilidad', psicologia: 'Psicología', autocontrol: 'Autocontrol', emprender: 'Emprender', decision: 'Decisiones', etica: 'Ética' };
+
+// Ejemplo representativo de un nivel (para enseñarlo antes de empezar).
+export function ejemplo(modo, nivel) { try { return generar(modo, nivel, () => 0.37).texto; } catch { return ''; } }

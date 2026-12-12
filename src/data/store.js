@@ -14,7 +14,7 @@ export const progresoVacio = () => ({
   dias: {},            // fecha → { vocab: [claves], en: { p, f }, q: id, hecho: { vocab, ingles, calculo, pregunta }, seg: segundos de actividad }
   vistos: { vocab: {}, en: {}, fr: {}, q: {} },   // clave → { f: fecha, x?: true si se descartó }
   favoritos: { vocab: [], q: [], lecciones: [], conceptos: [] },
-  calculo: { nivel: { rapidas: 1, combinadas: 1, desafio: 1 }, sesiones: [], recientes: [] },
+  calculo: { nivel: { rapidas: 1, combinadas: 1, desafio: 1, mente: 1 }, niveles: {}, sesiones: [], recientes: [] },   // niveles: modo → nivel → { mejor, veces, ult }
   lecciones: {},       // id → { inicio, fin?, paso, resp: { índice: respuesta }, aciertos, total }
   ultimaLeccion: null,
   programas: [],       // ids de programas activos

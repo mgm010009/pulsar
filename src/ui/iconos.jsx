@@ -35,6 +35,9 @@ const P = {
   editar: <><path d="M4 20h4L19 9l-4-4L4 16Z" /><path d="m13.5 6.5 4 4" /></>,
   diana: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></>,
   nota: <><path d="M5.5 3.5h9l4 4v13h-13Z" /><path d="M14.5 3.5v4h4M9 12h6M9 16h4" /></>,
+  escudo: <><path d="M12 3 19 6v5.5c0 4.4-2.9 7.7-7 9.5-4.1-1.8-7-5.1-7-9.5V6Z" /><path d="m9 12 2 2 4-4" /></>,
+  balanza: <><path d="M12 4v16M8 20h8M5 7h14" /><path d="M5 7 2.5 13h5ZM19 7l-2.5 6h5Z" /></>,
+  voz: <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   enlace: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
 };
 

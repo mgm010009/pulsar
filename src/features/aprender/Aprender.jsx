@@ -1,6 +1,6 @@
 import { actualizar, borrarContenido, useDatos } from '../../data/store.js';
 import { useCat } from '../../data/contexto.js';
-import { esCompleta, estadoPrograma, leccionesDe } from '../../data/catalogo.js';
+import { esCompleta, estadoPrograma, leccionesDe, minutosLeccion, pantallas } from '../../data/catalogo.js';
 import { programasActivos, siguienteLeccion, simsRecomendadas } from '../../data/recomendar.js';
 import { pendientes } from '../../data/repaso.js';
 import { AREAS, ORDEN_AREAS, area } from '../../content/areas.js';
@@ -14,7 +14,7 @@ export function TarjetaContinuar({ sig, compacta }) {
   const nav = useNav(); const { p } = useDatos();
   if (!sig) return null;
   const a = area(sig.programa.area); const est = estadoPrograma(sig.programa, p); const enCurso = p.lecciones[sig.leccion.id];
-  const total = sig.leccion.bloques?.length || 1;
+  const total = sig.leccion.bloques ? pantallas(sig.leccion).length : 1;
   const etiqueta = { continuar: 'Continuar lección', siguiente: 'Siguiente lección', generar: 'Siguiente lección (con IA)', empezar: 'Empieza por aquí' }[sig.motivo];
   return (
     <button className="hero continuar" style={{ '--acento': a.color, '--acento2': a.color }} onClick={() => nav.abrir('leccion', { id: sig.leccion.id })}>
@@ -22,9 +22,9 @@ export function TarjetaContinuar({ sig, compacta }) {
       <div style={{ position: 'relative', zIndex: 1 }}>
         <p className="mini" style={{ color: a.color, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase' }}>{etiqueta}</p>
         <h3 style={{ fontSize: compacta ? 19 : 22, marginTop: 6, lineHeight: 1.2, maxWidth: '78%' }}>{sig.leccion.titulo}</h3>
-        <p className="peq mut" style={{ marginTop: 6 }}>{sig.programa.titulo} · {sig.leccion.minutos ? `${sig.leccion.minutos} min` : 'por generar'}</p>
+        <p className="peq mut" style={{ marginTop: 6 }}>{sig.programa.titulo} · {sig.leccion.bloques ? `≈${minutosLeccion(sig.leccion)} min` : 'por generar'}</p>
         <div style={{ marginTop: 14, maxWidth: 220 }}><Barra v={enCurso && !enCurso.fin ? enCurso.paso / total : est.hechas / Math.max(1, est.total)} color={a.color} /></div>
-        <p className="mini mut2" style={{ marginTop: 6 }}>{enCurso && !enCurso.fin ? `Vas por el paso ${enCurso.paso + 1} de ${total}` : `${est.hechas} de ${est.total} lecciones del programa`}</p>
+        <p className="mini mut2" style={{ marginTop: 6 }}>{enCurso && !enCurso.fin ? `Vas por la pantalla ${enCurso.paso + 1} de ${total}` : `${est.hechas} de ${est.total} lecciones del programa`}</p>
       </div>
       <span className="continuar-flecha"><Icono n="flecha" t={20} /></span>
     </button>
@@ -154,7 +154,7 @@ export function ProgramaVista({ id }) {
                 <span className="ruta-n num">{st?.fin ? <Icono n="ok" t={16} grosor={2.6} /> : n}</span>
                 <span className="crece" style={{ textAlign: 'left' }}>
                   <strong style={{ display: 'block', fontWeight: 600 }}>{l.titulo}</strong>
-                  <span className="mini mut2">{lista ? `${l.minutos} min${st && !st.fin ? ' · en curso' : ''}${st?.fin && st.consolida === false ? ' · conviene repasar' : ''}` : ia ? 'Por generar con IA · toca para crearla' : 'Por generar · necesita la IA activada'}</span>
+                  <span className="mini mut2">{lista ? `≈${minutosLeccion(l)} min${st && !st.fin ? ' · en curso' : ''}${st?.fin && st.consolida === false ? ' · conviene repasar' : ''}` : ia ? 'Por generar con IA · toca para crearla' : 'Por generar · necesita la IA activada'}</span>
                 </span>
                 {!lista && <Icono n="ia" t={18} style={{ color: 'var(--texto3)' }} />}
               </button>

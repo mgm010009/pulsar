@@ -94,3 +94,12 @@ test('el repaso espacia los intervalos según la respuesta', () => {
   it = calificar(it, 3, '2026-05-06'); assert.ok(it.int > 3);
   const mal = calificar(it, 0, '2026-05-20'); assert.equal(mal.int, 1); assert.equal(mal.fallos, 1);
 });
+
+test('cada pregunta tiene su propio tiempo, mayor en niveles altos', async () => {
+  const { limiteS, generarMente, MODOS } = await import('../src/lib/calculo.js');
+  for (const m of Object.keys(MODOS)) assert.ok(limiteS(m, 10, { texto: '12 + 3', q: 'x'.repeat(120), op: ['a', 'b', 'c'], n: 5 }) > limiteS(m, 1, { texto: '12 + 3', q: 'x'.repeat(120), op: ['a', 'b', 'c'], n: 1 }));
+  const pool = [...(await import('../src/content/mente/razonar.js')).default, ...(await import('../src/content/mente/estrategia.js')).default];
+  const r = azar(3); const vistas = new Set(); const cats = [];
+  for (let i = 0; i < 8; i++) { const q = generarMente(pool, 6, r, vistas, cats); assert.ok(!vistas.has(q.id)); vistas.add(q.id); cats.push(q.tipo); assert.ok(Math.abs(q.n - 3) <= 1); }
+  assert.ok(new Set(cats).size >= 6, 'categorías variadas en una sesión');
+});

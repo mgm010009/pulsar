@@ -1,96 +1,124 @@
 import { useMemo, useState } from 'react';
 import { useDatos } from '../../data/store.js';
 import { useCat } from '../../data/contexto.js';
-import { generales, habilidadesDe, informe, porDimension } from '../../data/estadisticas.js';
+import { generales, habilidadesDe, hitos, informe, nivelDe, porDimension, puntosPorDim } from '../../data/estadisticas.js';
 import { diaActivo, habitosHechos } from '../../data/diario.js';
 import { DIMENSIONES, ORDEN_DIM, area } from '../../content/areas.js';
-import { MODOS } from '../../lib/calculo.js';
-import { fechaCorta, inicialDia, ultimosDias } from '../../lib/util.js';
-import { Capa, Hoja, useNav, Vacio } from '../../ui/base.jsx';
+import { MODOS, SUPERADO } from '../../lib/calculo.js';
+import { fechaCorta, inicialDia, sumarDias, ultimosDias } from '../../lib/util.js';
+import { Anillo, Capa, Hoja, useNav, Vacio } from '../../ui/base.jsx';
 import { Icono } from '../../ui/iconos.jsx';
 import { Mini } from '../habitos/Calculo.jsx';
 
 const horas = (s) => (s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`);
 
+const ICONO_DIM = { conocimiento: 'libro', autocontrol: 'escudo', comunicacion: 'voz', critico: 'balanza', fortaleza: 'fuego', cultura: 'globo' };
+
 export function Evolucion({ fecha }) {
   const { p } = useDatos(); const cat = useCat(); const nav = useNav();
   const g = useMemo(() => generales(p, cat), [p, cat]);
   const dims = useMemo(() => porDimension(p, cat), [p, cat]);
+  const pts = useMemo(() => puntosPorDim(p, cat), [p, cat]);
+  const semana = useMemo(() => puntosPorDim(p, cat, sumarDias(fecha, -6)), [p, cat, fecha]);
+  const anterior = useMemo(() => { const a = puntosPorDim(p, cat, sumarDias(fecha, -13)); return Object.fromEntries(Object.keys(a).map((k) => [k, a[k] - semana[k]])); }, [p, cat, semana, fecha]);
+  const hs = useMemo(() => hitos(p, cat), [p, cat]);
   const [dim, setDim] = useState(null);
-  const [modo, setModo] = useState('rapidas');
-  const dias = ultimosDias(35, fecha);
-  const sesiones = p.calculo.sesiones.filter((s) => s.modo === modo).slice(-15);
+  const total = Object.values(pts).reduce((a, b) => a + b, 0);
+  const global = nivelDe(total, 4);
+  const niveles = Object.fromEntries(ORDEN_DIM.map((k) => [k, nivelDe(pts[k])]));
+  const sem = Object.values(semana).reduce((a, b) => a + b, 0); const ant = Object.values(anterior).reduce((a, b) => a + b, 0);
+  const dias7 = ultimosDias(7, fecha);
+  const logrados = hs.filter((h) => h.ok).length;
+  const proximos = hs.filter((h) => !h.ok).sort((a, b) => b.v / b.meta - a.v / a.meta).slice(0, 3);
   return (
     <div className="vista">
       <header className="cab">
-        <div><div className="sup">Actividad y resultados reales</div><h1>Evolución</h1></div>
+        <div><div className="sup">Tu progreso real</div><h1>Evolución</h1></div>
         <div className="cab-acc"><button className="icono-btn" aria-label="Ajustes" onClick={() => nav.abrir('ajustes')}><Icono n="ajustes" t={20} /></button></div>
       </header>
       <div className="entrada pila">
-        <section className="hero constancia">
-          <div className="entre">
-            <div><p className="mini" style={{ color: 'var(--acento2)', fontWeight: 700, letterSpacing: '.12em' }}>CONSTANCIA</p><p className="num" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{dias.filter((f) => diaActivo(p.dias[f])).length}<span style={{ fontSize: 16, color: 'var(--texto2)' }}> / 35 días</span></p></div>
-            <div style={{ textAlign: 'right' }}><p className="num" style={{ fontSize: 22, fontWeight: 700 }}>{g.racha}</p><p className="mini mut">{g.racha === 1 ? 'día seguido' : 'días seguidos'}</p></div>
+        <section className="hero evo-hero">
+          <div className="evo-top">
+            <Anillo valor={global.frac} total={1} t={104} grosor={8} color="var(--acento2)">
+              <div className="centro"><p className="mini mut" style={{ lineHeight: 1 }}>Nivel</p><p className="num" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.05 }}>{global.nivel}</p></div>
+            </Anillo>
+            <div className="crece">
+              <p className="mini" style={{ color: 'var(--acento2)', fontWeight: 700, letterSpacing: '.12em' }}>NIVEL DE PRÁCTICA</p>
+              <p className="num" style={{ fontSize: 22, fontWeight: 700 }}>{total.toLocaleString('es-ES')} <span className="peq mut" style={{ fontFamily: 'var(--f-txt)' }}>puntos</span></p>
+              <p className="mini mut">{global.faltan} para el nivel {global.nivel + 1}</p>
+              <p className={`mini ${sem >= ant ? 'ok-txt' : 'ambar-txt'}`} style={{ marginTop: 6 }}>{sem ? `+${sem} esta semana` : 'Sin actividad esta semana'}{ant ? ` · ${sem >= ant ? '▲' : '▼'} vs. anterior (${ant})` : ''}</p>
+            </div>
           </div>
-          <div className="calor">{dias.map((f) => { const d = p.dias[f]; const n = d ? habitosHechos(d) + (d.lecc ? 1 : 0) + (d.sims ? 1 : 0) : 0; return <span key={f} className={`calor-c n${Math.min(4, n)} ${f === fecha ? 'hoy' : ''}`} title={`${fechaCorta(f)}: ${n} actividades`} />; })}</div>
-          <div className="calor-dias">{dias.slice(0, 7).map((f) => <span key={f}>{inicialDia(f)}</span>)}</div>
-          <p className="mini mut" style={{ marginTop: 10 }}>{g.activos} {g.activos === 1 ? "día activo" : "días activos"} en total · {horas(g.seg)} de uso, {horas(g.segApr)} aprendiendo. Un día sin usarla no borra nada.</p>
+          <div className="evo-semana">{dias7.map((f) => { const d = p.dias[f]; const on = diaActivo(d); return <span key={f} className={`${on ? 'on' : ''} ${f === fecha ? 'hoy' : ''}`}><i />{inicialDia(f)}</span>; })}
+            <span className="evo-racha"><Icono n="fuego" t={15} /><b className="num">{g.racha}</b></span></div>
         </section>
 
-        <div className="cifras">
-          <Cifra n={g.palabras} t="palabras aprendidas" c="#4f8dff" />
-          <Cifra n={g.recordadas} t="palabras recordadas en el repaso" c="#7cc4ff" />
-          <Cifra n={g.lecciones} t="lecciones completadas" c="#9b8cff" />
-          <Cifra n={g.programas} t="programas completados" c="#c08cff" />
-          <Cifra n={g.sims} t="simulaciones realizadas" c="#2fd0e8" />
-          <Cifra n={g.calculo} t="sesiones de cálculo" c="#3fe0b0" />
+        <section className="panel evo-atributos">
+          <div className="entre" style={{ marginBottom: 6 }}><h2 className="evo-h">Atributos</h2><span className="mini mut2">Toca para ver el detalle</span></div>
+          <Radar pts={pts} />
+          <div className="atributos">
+            {ORDEN_DIM.map((k) => { const D = DIMENSIONES[k]; const n = niveles[k]; return (
+              <button key={k} className="atributo" style={{ '--c': D.color }} onClick={() => setDim(k)}>
+                <span className="atributo-ic"><Icono n={ICONO_DIM[k]} t={17} /></span>
+                <span className="crece">
+                  <span className="entre"><strong>{D.nombre}</strong><span className="mini"><b className="num" style={{ color: D.color }}>Nv {n.nivel}</b>{semana[k] > 0 && <span className="ok-txt"> · +{semana[k]}</span>}</span></span>
+                  <span className="atributo-barra"><i style={{ width: `${Math.max(3, n.frac * 100)}%` }} /></span>
+                </span>
+              </button>
+            ); })}
+          </div>
+          <p className="mini mut2" style={{ marginTop: 10 }}>Los puntos salen de lo que haces (lecciones, simulaciones, hábitos, repasos). Miden práctica y constancia, no tu inteligencia ni tu personalidad.</p>
+        </section>
+
+        <section className="panel">
+          <div className="entre" style={{ marginBottom: 10 }}><h2 className="evo-h">Hitos</h2><span className="mini mut2 num">{logrados}/{hs.length}</span></div>
+          <div className="hitos">{hs.filter((h) => h.ok).map((h) => <span key={h.t} className="hito ok" title={h.d}><Icono n={h.i} t={18} /><small>{h.t}</small></span>)}</div>
+          {proximos.map((h) => <div key={h.t} className="hito-prox"><Icono n={h.i} t={16} /><span className="crece"><span className="entre peq"><span>{h.d}</span><span className="num mut">{h.v}/{h.meta}</span></span><span className="atributo-barra" style={{ '--c': 'var(--acento2)' }}><i style={{ width: `${(h.v / h.meta) * 100}%` }} /></span></span></div>)}
+        </section>
+
+        <section className="panel">
+          <div className="entre" style={{ marginBottom: 10 }}><h2 className="evo-h">Entreno mental</h2><button className="enlace" onClick={() => nav.tab('habitos', 'calculo')}>Entrenar</button></div>
+          <div className="entrenos">{Object.entries(MODOS).map(([k, m]) => { const sup = Object.entries(p.calculo.niveles?.[k] || {}).filter(([, x]) => x.mejor >= SUPERADO).map(([n]) => Number(n)); const max = sup.length ? Math.max(...sup) : 0; return (
+            <div key={k} className="entreno"><span className="mini mut">{m.corto}</span><span className="num" style={{ fontSize: 20, fontWeight: 700 }}>{max}<small className="mut2">/10</small></span><span className="niv-mini">{Array.from({ length: 10 }, (_, i) => <i key={i} className={sup.includes(i + 1) ? 'on' : ''} />)}</span></div>
+          ); })}</div>
+        </section>
+
+        <div className="cifras3">
+          <div><b className="num">{g.lecciones}</b><span className="mini mut">lecciones</span></div>
+          <div><b className="num">{g.palabras}</b><span className="mini mut">palabras</span></div>
+          <div><b className="num">{g.recordadas}</b><span className="mini mut">recordadas</span></div>
+          <div><b className="num">{Math.round(g.seg / 60)}</b><span className="mini mut">minutos</span></div>
+        </div>
+
+        <div className="duo">
+          <button className="ficha informe-btn" onClick={() => nav.abrir('informe', { dias: 7 })}><Icono n="nota" t={22} /><strong>Informe semanal</strong><span className="mini mut2">Con recomendaciones</span></button>
+          <button className="ficha informe-btn" onClick={() => nav.abrir('informe', { dias: 30 })}><Icono n="evolucion" t={22} /><strong>Informe mensual</strong><span className="mini mut2">Con recomendaciones</span></button>
         </div>
       </div>
-
-      <div className="titulo-sec"><h2>Seis dimensiones</h2></div>
-      <p className="mini mut2" style={{ margin: '-4px 2px 10px' }}>Acciones por semana en las últimas 8 semanas. Cuentan lo que has hecho; no miden tu inteligencia ni tu personalidad.</p>
-      <div className="dims">
-        {ORDEN_DIM.map((k) => { const d = dims[k]; const D = DIMENSIONES[k]; const max = Math.max(1, ...d.semanas); return (
-          <button key={k} className="dim" style={{ '--c': D.color }} onClick={() => setDim(k)}>
-            <span className="entre"><strong>{D.nombre}</strong><span className="num" style={{ color: D.color, fontWeight: 700 }}>{d.total}</span></span>
-            <span className="dim-barras">{d.semanas.map((v, i) => <i key={i} style={{ height: `${8 + (v / max) * 92}%`, opacity: v ? 1 : 0.25 }} />)}</span>
-          </button>
-        ); })}
-      </div>
-
-      <div className="titulo-sec"><h2>Cálculo mental</h2></div>
-      <div className="panel">
-        <div className="segmentos" style={{ marginBottom: 12 }}>{Object.entries(MODOS).map(([k, m]) => <button key={k} className={modo === k ? 'on' : ''} onClick={() => setModo(k)}>{m.corto}</button>)}</div>
-        {sesiones.length < 1 ? <Vacio icono="calculo" titulo="Sin sesiones en este modo" /> : <>
-          <div className="entre peq"><span className="mut">Precisión por sesión</span><span>Nivel actual <b className="num">{p.calculo.nivel[modo]}</b></span></div>
-          <div style={{ margin: '10px 0' }}><Mini serie={sesiones.map((s) => s.precision)} color="#9b8cff" alto={70} /></div>
-          <div className="entre peq"><span className="mut">Tiempo medio por operación</span><span className="num">{(sesiones.at(-1).msMedio / 1000).toFixed(1).replace('.', ',')} s{sesiones.length > 1 && <span className={sesiones.at(-1).msMedio <= sesiones[0].msMedio ? 'ok-txt' : 'ambar-txt'}> ({sesiones.at(-1).msMedio <= sesiones[0].msMedio ? '▼' : '▲'} desde {(sesiones[0].msMedio / 1000).toFixed(1).replace('.', ',')} s)</span>}</span></div>
-          <div style={{ margin: '10px 0 0' }}><Mini serie={(() => { const mx = Math.max(...sesiones.map((s) => s.msMedio)); return sesiones.map((s) => 1 - s.msMedio / (mx * 1.15)); })()} color="#3fe0b0" alto={44} /></div>
-          <p className="mini mut2" style={{ marginTop: 6 }}>Arriba es mejor: más rápido.</p>
-        </>}
-      </div>
-
-      <div className="titulo-sec"><h2>Temas más trabajados</h2></div>
-      <div className="panel">
-        {!g.temas.length ? <p className="peq mut">Aparecerán al completar lecciones y simulaciones.</p> : g.temas.map(([a, n]) => (
-          <div key={a} style={{ marginBottom: 10 }}><div className="entre peq"><span>{area(a).largo}</span><span className="num">{n}</span></div><div className="barra-prog" style={{ marginTop: 5 }}><i style={{ width: `${(n / g.temas[0][1]) * 100}%`, background: area(a).color, boxShadow: `0 0 10px ${area(a).color}` }} /></div></div>
-        ))}
-      </div>
-
-      <div className="titulo-sec"><h2>Informes</h2></div>
-      <div className="duo">
-        <button className="ficha informe-btn" onClick={() => nav.abrir('informe', { dias: 7 })}><Icono n="nota" t={22} /><strong>Semanal</strong><span className="mini mut2">Últimos 7 días</span></button>
-        <button className="ficha informe-btn" onClick={() => nav.abrir('informe', { dias: 30 })}><Icono n="evolucion" t={22} /><strong>Mensual</strong><span className="mini mut2">Últimos 30 días</span></button>
-      </div>
-
-      <Hoja abierta={Boolean(dim)} cerrar={() => setDim(null)} titulo={dim && DIMENSIONES[dim].nombre}>{dim && <DetalleDim k={dim} d={dims[dim]} />}</Hoja>
+      <Hoja abierta={Boolean(dim)} cerrar={() => setDim(null)} titulo={dim && DIMENSIONES[dim].nombre}>{dim && <DetalleDim k={dim} d={dims[dim]} n={niveles[dim]} />}</Hoja>
     </div>
+  );
+}
+
+// Radar de seis ejes con el nivel de cada atributo.
+function Radar({ pts }) {
+  const ks = ORDEN_DIM; const max = Math.max(1, ...ks.map((k) => pts[k]));
+  const R = 78, cx = 120, cy = 100;
+  const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / ks.length; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
+  const forma = ks.map((k, i) => pt(i, Math.max(0.1, Math.sqrt(pts[k] / max))).join(',')).join(' ');
+  return (
+    <svg viewBox="0 0 240 200" className="radar" role="img" aria-label="Nivel de cada atributo">
+      {[0.25, 0.5, 0.75, 1].map((r) => <polygon key={r} points={ks.map((_, i) => pt(i, r).join(',')).join(' ')} fill="none" stroke="rgba(126,168,255,.14)" />)}
+      {ks.map((_, i) => <line key={i} x1={cx} y1={cy} x2={pt(i, 1)[0]} y2={pt(i, 1)[1]} stroke="rgba(126,168,255,.1)" />)}
+      <polygon points={forma} fill="color-mix(in srgb, var(--acento) 30%, transparent)" stroke="var(--acento2)" strokeWidth="2" strokeLinejoin="round" className="radar-forma" />
+      {ks.map((k, i) => { const [x, y] = pt(i, 1.22); return <text key={k} x={x} y={y + 4} textAnchor="middle" fontSize="10" fontWeight="600" fill={DIMENSIONES[k].color} fontFamily="Onest Variable">{DIMENSIONES[k].nombre.split(' ')[0]}</text>; })}
+    </svg>
   );
 }
 
 const Cifra = ({ n, t, c }) => <div className="cifra" style={{ '--c': c }}><span className="num">{n}</span><span className="mini mut">{t}</span></div>;
 
-function DetalleDim({ k, d }) {
+function DetalleDim({ k, d, n }) {
   const { p } = useDatos(); const cat = useCat(); const hab = habilidadesDe(k, p, cat);
   const filas = [['Actividad total', d.total], ['Lecciones completadas', d.lecciones], ['Ejercicios realizados', d.ejercicios], ['Simulaciones', d.sims]];
   if (d.evaluacion !== null) filas.push(['Acierto medio en ejercicios de lecciones', `${Math.round(d.evaluacion * 100)} %`]);
@@ -102,6 +130,7 @@ function DetalleDim({ k, d }) {
   return (
     <>
       <p className="peq mut">{DIMENSIONES[k].que}</p>
+      {n && <div className="entre" style={{ marginTop: 12 }}><span>Nivel <b className="num" style={{ color: DIMENSIONES[k].color }}>{n.nivel}</b></span><span className="mini mut">{n.pts} puntos · {n.faltan} para el siguiente</span></div>}
       <div className="dim-barras grande" style={{ '--c': DIMENSIONES[k].color, margin: '16px 0 4px' }}>{d.semanas.map((v, i) => <i key={i} style={{ height: `${6 + (v / max) * 94}%`, opacity: v ? 1 : 0.25 }}><b className="num">{v || ''}</b></i>)}</div>
       <p className="mini mut2">Acciones por semana, de hace 8 semanas a esta</p>
       <div style={{ marginTop: 14 }}>{filas.map(([a, b]) => <div key={a} className="entre peq" style={{ padding: '7px 0', borderBottom: '1px solid var(--linea)' }}><span className="mut">{a}</span><b className="num">{b}</b></div>)}</div>

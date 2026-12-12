@@ -112,3 +112,41 @@ export function informe(p, cat, dias, fin = hoy()) {
   if (!recs.length) recs.push('Buen ritmo. Mantén la constancia y, si te sobra tiempo, empieza un programa de un nivel superior.');
   return { ini, fin, act, prev, dims, recs };
 }
+
+// ——— Puntos de práctica y niveles: miden actividad y constancia, nunca capacidad ———
+export const PUNTOS = { leccion: 30, 'leccion-c': 15, ejercicio: 2, sim: 20, calculo: 10, vocab: 10, usada: 10, ingles: 6, pregunta: 6, repaso: 1 };
+export function puntosPorDim(p, cat, desde = '0000') {
+  const acc = acciones(p, cat);
+  for (const [f, d] of Object.entries(p.dias)) if (d.usada) acc.push({ f, dim: 'comunicacion', tipo: 'usada' });
+  const out = Object.fromEntries(Object.keys(DIMENSIONES).map((k) => [k, 0]));
+  for (const x of acc) if (x.f >= desde) out[x.dim] += (PUNTOS[x.tipo] || 0) * (x.n || 1);
+  return out;
+}
+const umbral = (n) => 25 * n * (n + 1);           // puntos para alcanzar el nivel n+1
+export function nivelDe(pts, escala = 1) {
+  let n = 0; while (pts >= umbral(n + 1) * escala) n++;
+  const desde = umbral(n) * escala; const hasta = umbral(n + 1) * escala;
+  return { nivel: n + 1, pts, desde, hasta, frac: (pts - desde) / (hasta - desde), faltan: hasta - pts };
+}
+
+export function hitos(p, cat) {
+  const g = generales(p, cat);
+  const usadas = Object.values(p.dias).filter((d) => d.usada).length;
+  const sup = Math.max(0, ...Object.values(p.calculo.niveles || {}).flatMap((m) => Object.entries(m).filter(([, x]) => x.mejor >= 0.8).map(([n]) => Number(n))));
+  const rep = Object.values(p.dias).reduce((s, d) => s + (d.rep || 0), 0);
+  const l = [
+    ['Primer paso', 'Completa tu primera lección', g.lecciones, 1, 'aprender'],
+    ['Constante', '7 días activos', g.activos, 7, 'fuego'],
+    ['Palabra en acción', 'Usa 5 palabras nuevas en la vida real', usadas, 5, 'palabra'],
+    ['A prueba', 'Juega 3 simulaciones', g.sims, 3, 'practica'],
+    ['Mente en forma', 'Supera el nivel 5 de un entreno', sup, 5, 'calculo'],
+    ['Racha de 7', '7 días seguidos', g.racha, 7, 'fuego'],
+    ['Lector', '10 lecciones completadas', g.lecciones, 10, 'libro'],
+    ['Vocabulario vivo', '100 palabras aprendidas', g.palabras, 100, 'palabra'],
+    ['Programa completo', 'Termina un programa entero', g.programas, 1, 'diana'],
+    ['Memoria entrenada', '100 repasos hechos', rep, 100, 'repaso'],
+    ['Un mes', '30 días activos', g.activos, 30, 'fuego'],
+    ['Maestría', 'Supera el nivel 10 de un entreno', sup, 10, 'estrella'],
+  ];
+  return l.map(([t, d, v, meta, i]) => ({ t, d, v: Math.min(v, meta), meta, i, ok: v >= meta }));
+}

@@ -17,7 +17,7 @@ const Parr = ({ p }) => p.map((x, i) => <p key={i}><T>{x}</T></p>);
 
 const COMP = {
   texto: ({ b }) => <section className="b-texto">{b.titulo && <h3>{b.titulo}</h3>}<Parr p={b.p} /></section>,
-  profundiza: ({ b }) => <section className="b-prof"><Etq>Profundiza</Etq>{b.titulo && <h3>{b.titulo}</h3>}<Parr p={b.p} /></section>,
+  profundiza: Profundiza,
   ejemplo: ({ b }) => (
     <section className="b-ejemplo">
       <Etq>Ejemplo cotidiano</Etq>{b.titulo && <h3>{b.titulo}</h3>}
@@ -48,6 +48,16 @@ const COMP = {
   reto: ({ b }) => <section className="b-reto"><div className="fila"><span className="reto-ic"><Icono n="diana" t={22} /></span><div><Etq color="#ffb547">Reto práctico</Etq><h3>{b.titulo}</h3></div></div><p><T>{b.texto}</T></p></section>,
   resumen: ({ b }) => <section className="b-resumen"><Etq>Lo que te llevas</Etq><ul>{b.puntos.map((x, i) => <li key={i}><Icono n="ok" t={16} grosor={2.4} /><span><T>{x}</T></span></li>)}</ul></section>,
 };
+
+function Profundiza({ b }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <section className="b-prof"><Etq>Profundiza · opcional</Etq>{b.titulo && <h3>{b.titulo}</h3>}
+      <Parr p={abierto ? b.p : b.p.slice(0, 1)} />
+      {b.p.length > 1 && !abierto && <button className="enlace" style={{ marginTop: 10 }} onClick={() => setAbierto(true)}>Leer más ({b.p.length - 1} {b.p.length === 2 ? 'párrafo' : 'párrafos'})</button>}
+    </section>
+  );
+}
 
 function Ciclo({ b, color }) {
   const [sel, setSel] = useState(0); const n = b.items.length; const R = 92;
@@ -155,8 +165,9 @@ function Ordena({ b, resp, responder, idx }) {
   );
 }
 
-function Verdad({ b, resp = {}, responder }) {
-  const dar = (i, v) => { if (resp[i] !== undefined) return; responder({ ...resp, [i]: v }); };
+function Verdad({ b, resp: guardada = {}, responder }) {
+  const [resp, setResp] = useState(guardada);
+  const dar = (i, v) => { if (resp[i] !== undefined) return; setResp((x) => { const n = { ...x, [i]: v }; responder(n); return n; }); };
   return (
     <section className="b-inter"><Etq>¿Mito o realidad?</Etq><h3><T>{b.enunciado}</T></h3>
       <div className="pila" style={{ marginTop: 10 }}>{b.items.map((x, i) => { const r = resp[i]; const ver = r !== undefined; const bien = r === x.ok; return (

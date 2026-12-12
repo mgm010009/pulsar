@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { actualizar, guardarContenido, useDatos } from '../../data/store.js';
 import { useCat } from '../../data/contexto.js';
-import { esCompleta, leccionesDe } from '../../data/catalogo.js';
+import { esCompleta, leccionesDe, minutosLeccion, pantallas } from '../../data/catalogo.js';
 import { diaVacio } from '../../data/diario.js';
 import { anadir } from '../../data/repaso.js';
 import { area } from '../../content/areas.js';
@@ -80,13 +80,15 @@ function Lector({ info, st }) {
   const { leccion: l, programa } = info; const nav = useNav(); const { p } = useDatos(); const cat = useCat();
   useTiempo('segApr');
   const a = area(programa.area);
-  const paso = st?.fin ? l.bloques.length - 1 : Math.min(st?.paso ?? 0, l.bloques.length - 1);
+  const pants = useMemo(() => pantallas(l), [l]);
+  const total = pants.length;
+  const [i, setI] = useState(() => (st?.fin ? 0 : Math.min(st?.paso ?? 0, total - 1)));
   const resp = st?.resp || {};
-  const refs = useRef([]);
   const [fin, setFin] = useState(false);
   const fav = p.favoritos.lecciones.includes(l.id);
+  const aplica = cat.aplicar[l.id];
+  const min = minutosLeccion(l);
 
-  // Marca la lección como empezada y el programa como activo.
   useEffect(() => {
     actualizar((q) => {
       q.ultimaLeccion = l.id;
@@ -94,15 +96,14 @@ function Lector({ info, st }) {
       const s = (q.lecciones[l.id] ||= { inicio: hoy(), paso: 0, resp: {} }); s.t = Date.now();
     });
   }, [l.id]);
-  const subir = (i) => setTimeout(() => refs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  const responder = (i) => (r) => actualizar((q) => { q.lecciones[l.id].resp = { ...q.lecciones[l.id].resp, [i]: r }; });
-  const seguir = () => { actualizar((q) => { q.lecciones[l.id].paso = paso + 1; }); subir(paso + 1); };
+  const ir = (n) => { setI(n); actualizar((q) => { if (!q.lecciones[l.id].fin) q.lecciones[l.id].paso = n; }); document.querySelector('.capa')?.scrollTo({ top: 0 }); };
+  const responder = (bi) => (r) => actualizar((q) => { q.lecciones[l.id].resp = { ...q.lecciones[l.id].resp, [bi]: r }; });
   const terminar = () => {
-    const notas = l.bloques.map((b, i) => puntuar(b, resp[i])).filter((x) => x !== null);
-    const ci = l.bloques.length - 1; const cons = resp[ci] === l.bloques[ci].ok;
+    const notas = l.bloques.map((b, bi) => puntuar(b, resp[bi])).filter((x) => x !== null);
+    const ci = l.bloques.findIndex((b) => b.t === 'consolida'); const cons = resp[ci] === l.bloques[ci]?.ok;
     actualizar((q) => {
       const s = q.lecciones[l.id]; const primera = !s.fin;
-      s.fin = s.fin || hoy(); s.consolida = cons; s.nota = notas.length ? notas.reduce((x, y) => x + y, 0) / notas.length : null; s.paso = l.bloques.length - 1;
+      s.fin = s.fin || hoy(); s.consolida = cons; s.nota = notas.length ? notas.reduce((x, y) => x + y, 0) / notas.length : null; s.paso = 0;
       if (q.ultimaLeccion === l.id) q.ultimaLeccion = null;
       if (primera) {
         const d = (q.dias[hoy()] ||= diaVacio()); d.lecc = (d.lecc || 0) + 1;
@@ -112,55 +113,73 @@ function Lector({ info, st }) {
     });
     setFin(true);
   };
-  const reiniciar = () => { actualizar((q) => { q.lecciones[l.id] = { ...q.lecciones[l.id], paso: 0, resp: {}, t: Date.now() }; }); setFin(false); document.querySelector('.capa')?.scrollTo(0, 0); };
-
-  const bloqueActual = l.bloques[paso];
-  const puedeSeguir = respondido(bloqueActual, resp[paso]);
-  const ultimo = paso === l.bloques.length - 1;
+  const reiniciar = () => { actualizar((q) => { q.lecciones[l.id] = { ...q.lecciones[l.id], paso: 0, resp: {}, t: Date.now() }; }); setFin(false); setI(0); };
+  const favConcepto = (k) => actualizar((q) => { const key = `${l.id}#${k}`; const f = q.favoritos.conceptos; const x = f.indexOf(key); x >= 0 ? f.splice(x, 1) : f.push(key); });
   const todas = leccionesDe(programa); const siguiente = todas[todas.findIndex((x) => x.id === l.id) + 1];
-  const favConcepto = (k) => actualizar((q) => { const key = `${l.id}#${k}`; const f = q.favoritos.conceptos; const i = f.indexOf(key); i >= 0 ? f.splice(i, 1) : f.push(key); });
 
-  if (fin) return <Fin l={l} programa={programa} siguiente={siguiente} resp={resp} reiniciar={reiniciar} />;
+  if (fin) return <Fin l={l} programa={programa} siguiente={siguiente} resp={resp} reiniciar={reiniciar} aplica={aplica} />;
+  const pt = pants[i]; const b = l.bloques[pt.bi];
+  const puede = respondido(b, resp[pt.bi]);
+  const ultimo = i === total - 1;
   return (
-    <Capa titulo={programa.titulo} derecha={<button className={`icono-btn ${fav ? 'on' : ''}`} aria-label="Guardar lección" onClick={() => actualizar((q) => { const f = q.favoritos.lecciones; const i = f.indexOf(l.id); i >= 0 ? f.splice(i, 1) : f.push(l.id); })}><Icono n="marcador" t={19} /></button>}>
-      <div className="lec-prog"><Barra v={(paso + (puedeSeguir ? 1 : 0)) / l.bloques.length} color={a.color} /></div>
-      <div className="portada" style={{ '--c': a.color }}>
-        <Simbolo n={l.visual} color={a.color} />
-        <p className="mini" style={{ color: a.color, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', marginTop: 10 }}>{a.nombre} · {l.minutos} min</p>
-        <h1>{l.titulo}</h1>
+    <Capa titulo={programa.titulo} derecha={<button className={`icono-btn ${fav ? 'on' : ''}`} aria-label="Guardar lección" onClick={() => actualizar((q) => { const f = q.favoritos.lecciones; const x = f.indexOf(l.id); x >= 0 ? f.splice(x, 1) : f.push(l.id); })}><Icono n="marcador" t={19} /></button>}>
+      <div className="historia" style={{ '--c': a.color }} aria-label={`Pantalla ${i + 1} de ${total}`}>{pants.map((_, k) => <i key={k} className={k < i ? 'hecho' : k === i ? 'actual' : ''} />)}</div>
+      {i === 0 && (
+        <div className="portada compacta" style={{ '--c': a.color }}>
+          <Simbolo n={l.visual} color={a.color} />
+          <div><p className="mini" style={{ color: a.color, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase' }}>{a.nombre} · ≈{min} min</p><h1>{l.titulo}</h1></div>
+        </div>
+      )}
+      <div className="lector una" style={{ '--c': a.color }} key={i}>
+        {pt.tipo === 'aplica' ? <Aplica b={b} aplica={aplica} color={a.color} /> : (
+          <div className="lector-b"><Bloque b={pt.hasta ? { ...b, titulo: pt.desde ? null : b.titulo, p: b.p.slice(pt.desde, pt.hasta) } : b} idx={pt.bi} resp={resp[pt.bi]} responder={responder(pt.bi)} color={a.color} favConcepto={favConcepto} esFavConcepto={(k) => p.favoritos.conceptos.includes(`${l.id}#${k}`)} /></div>
+        )}
       </div>
-      <div className="lector" style={{ '--c': a.color }}>
-        {l.bloques.slice(0, paso + 1).map((b, i) => (
-          <div key={i} ref={(el) => (refs.current[i] = el)} className="lector-b">
-            <Bloque b={b} idx={i} resp={resp[i]} responder={responder(i)} color={a.color} favConcepto={favConcepto} esFavConcepto={(k) => p.favoritos.conceptos.includes(`${l.id}#${k}`)} />
-          </div>
-        ))}
+      <div className="lector-nav">
+        <button className="icono-btn" aria-label="Pantalla anterior" disabled={i === 0} onClick={() => ir(i - 1)}><Icono n="atras" t={20} /></button>
+        {!puede ? <p className="peq mut2 crece centro">Responde para continuar</p>
+          : ultimo ? <button className="btn crece" onClick={terminar}><Icono n="ok" t={18} grosor={2.4} />Terminar lección</button>
+          : <button className="btn crece" onClick={() => ir(i + 1)}>Seguir<Icono n="flecha" t={18} /></button>}
       </div>
-      <div className="lector-pie">
-        {!puedeSeguir ? <p className="peq mut2 centro">Responde para continuar</p>
-          : ultimo ? <button className="btn ancho" onClick={terminar}><Icono n="ok" t={18} grosor={2.4} />{st?.fin ? 'Volver a terminar' : 'Terminar lección'}</button>
-          : <button className="btn ancho" onClick={seguir}>Seguir<Icono n="flecha" t={18} /></button>}
-        <p className="mini mut2 centro" style={{ marginTop: 8 }}>{paso + 1} de {l.bloques.length} · tu avance se guarda solo</p>
-      </div>
+      <p className="mini mut2 centro" style={{ marginTop: 8 }}>{i + 1} de {total} · se guarda solo</p>
     </Capa>
   );
 }
 
-function Fin({ l, programa, siguiente, resp, reiniciar }) {
+// Último paso: el reto y cuándo aplicarlo en la vida real.
+function Aplica({ b, aplica, color }) {
+  return (
+    <div className="aplica" style={{ '--c': color }}>
+      <p className="b-etq" style={{ color: 'var(--ambar)' }}>Llévalo a tu vida</p>
+      {aplica && <div className="aplica-cuando">
+        <div className="aplica-fila"><span className="aplica-ic"><Icono n="reloj" t={18} /></span><div><p className="mini mut2">Cuándo</p><p><T>{aplica.cuando}</T></p></div></div>
+        <div className="aplica-fila"><span className="aplica-ic"><Icono n="ojo" t={18} /></span><div><p className="mini mut2">La señal</p><p><T>{aplica.senal}</T></p></div></div>
+        <div className="aplica-fila"><span className="aplica-ic"><Icono n="diana" t={18} /></span><div><p className="mini mut2">Qué hacer</p><p><T>{aplica.como}</T></p></div></div>
+      </div>}
+      <div className="b-reto" style={{ marginTop: 12, padding: 16, borderRadius: 18 }}>
+        <div className="fila"><span className="reto-ic"><Icono n="chispa" t={20} /></span><div><p className="b-etq" style={{ color: 'var(--ambar)', margin: 0 }}>Reto práctico</p><h3 style={{ fontSize: 17 }}>{b.titulo}</h3></div></div>
+        <p className="peq" style={{ marginTop: 8 }}><T>{b.texto}</T></p>
+      </div>
+    </div>
+  );
+}
+
+function Fin({ l, programa, siguiente, resp, reiniciar, aplica }) {
   const nav = useNav(); const a = area(programa.area);
-  const ci = l.bloques.length - 1; const cons = resp[ci] === l.bloques[ci].ok;
+  const ci = l.bloques.findIndex((b) => b.t === 'consolida'); const cons = resp[ci] === l.bloques[ci]?.ok;
   const conceptos = l.bloques.filter((b) => b.t === 'conceptos').flatMap((b) => b.items);
-  const resumen = l.bloques.find((b) => b.t === 'resumen');
   const reto = l.bloques.find((b) => b.t === 'reto');
   return (
     <Capa titulo="Lección completada" alVolver={nav.atras}>
       <div className="fin-lec entrada" style={{ '--c': a.color }}>
         <div className="fin-anillo"><Icono n="ok" t={40} grosor={2.6} /></div>
-        <h1 style={{ fontSize: 24, textAlign: 'center' }}>{l.titulo}</h1>
-        <p className="centro mut peq">{cons ? 'Has acertado la pregunta final.' : 'La pregunta final se te resistió: volverá en el repaso de mañana.'}</p>
-        {resumen && <div className="panel"><p className="b-etq">Lo que te llevas</p><ul className="lista-ok">{resumen.puntos.map((x, i) => <li key={i}><Icono n="ok" t={15} grosor={2.4} /><span><T>{x}</T></span></li>)}</ul></div>}
-        {conceptos.length > 0 && <p className="peq mut centro">{conceptos.length} {conceptos.length === 1 ? 'concepto guardado' : 'conceptos guardados'} en tu biblioteca y en el repaso.</p>}
-        {reto && <div className="panel" style={{ borderLeft: '3px solid var(--ambar)' }}><p className="b-etq" style={{ color: 'var(--ambar)' }}>Tu reto</p><strong>{reto.titulo}</strong><p className="peq mut" style={{ marginTop: 4 }}><T>{reto.texto}</T></p></div>}
+        <h1 style={{ fontSize: 23, textAlign: 'center' }}>{l.titulo}</h1>
+        <p className="centro mut peq">{cons ? 'Has acertado la comprobación.' : 'La comprobación se te resistió: volverá en el repaso de mañana.'}{conceptos.length ? ` ${conceptos.length} ${conceptos.length === 1 ? 'concepto guardado' : 'conceptos guardados'} en tu biblioteca.` : ''}</p>
+        <div className="panel" style={{ borderLeft: '3px solid var(--ambar)' }}>
+          <p className="b-etq" style={{ color: 'var(--ambar)' }}>Para hoy</p>
+          {aplica && <p className="peq"><b>{aplica.cuando.replace(/\.$/, '')}:</b> {aplica.como}</p>}
+          {reto && <p className="peq mut" style={{ marginTop: 6 }}>Reto: {reto.titulo}</p>}
+        </div>
         {siguiente ? <button className="btn ancho" onClick={() => { nav.atras(); setTimeout(() => nav.abrir('leccion', { id: siguiente.id }), 50); }}>Siguiente: {siguiente.titulo.length > 34 ? `${siguiente.titulo.slice(0, 32)}…` : siguiente.titulo}</button>
           : <p className="centro ok-txt" style={{ fontWeight: 600 }}>Has terminado el programa «{programa.titulo}».</p>}
         <div className="fila" style={{ justifyContent: 'center' }}>

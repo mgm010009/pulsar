@@ -9,9 +9,9 @@ React + Vite, sin servidor ni cuentas. Los datos se guardan solo en el navegador
 ## Qué tiene
 
 - **Inicio**: lo que toca hoy (lección), hábitos, pregunta del día, repaso, constancia y evolución.
-- **Hábitos**: cinco palabras o expresiones (660 en el repertorio, sin repetir; cambiar una o las cinco; favoritas; historial), inglés diario (palabra y frase, 640), cálculo mental de 5 minutos en tres modos con dificultad adaptativa, y pregunta inesperada (130).
-- **Aprendizaje**: seis áreas, 15 programas (7 completos con 42 lecciones; 8 esbozados, con 48 lecciones que se escriben con IA al abrirlas), programas propios creados con IA desde una petición, «Poner en práctica» con 12 simulaciones ramificadas, biblioteca y repaso espaciado.
-- **Evolución**: constancia, seis dimensiones por actividad real, cálculo mental, temas e informes semanal y mensual.
+- **Hábitos**: cinco palabras al día (660, sin repetir) en tres pasos —descubrir con «en vez de… di…», practicar con frases y usar una en la vida real—, inglés con pronunciación y adivinanza del significado, entreno mental con cuatro modos (cálculo rápido, combinadas, desafío numérico y mente estratégica con 240 preguntas de lógica, sesgos, decisiones, autocontrol, emprender y ética), diez niveles elegibles, tiempo por pregunta y sesiones de unos 3 minutos, y pregunta inesperada (130).
+- **Aprendizaje**: lecciones de unos 5 minutos en pantallas cortas que terminan con una comprobación y «llévalo a tu vida» (cuándo, la señal y qué hacer); seis áreas, 15 programas (7 completos con 42 lecciones; 8 esbozados, con 48 lecciones que se escriben con IA al abrirlas), programas propios creados con IA desde una petición, «Poner en práctica» con 12 simulaciones ramificadas, biblioteca y repaso espaciado.
+- **Evolución**: nivel de práctica, seis atributos con nivel y radar, semana actual frente a la anterior, hitos, progreso del entreno mental e informes. Los puntos miden actividad, no capacidad.
 
 ## Usarla en el ordenador
 

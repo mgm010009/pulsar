@@ -111,3 +111,19 @@ Cada lección completa tiene **entre 9 y 15 bloques**, 900-1500 palabras en tota
 - `marca` de cada opción: `calma` `firmeza` `retirada` `impulso` `empatia` `analisis` `evasion` (sirve para el informe final).
 - `quien: 'tu'` es quien juega. Se juega en 2-4 decisiones. 3-5 finales distintos. Ningún final es «perfecto» sin matices: varias respuestas pueden ser razonables.
 - Las situaciones evolucionan de verdad según lo elegido (el otro personaje reacciona distinto).
+
+## Entreno mental: preguntas — `src/content/mente/<parte>.js`
+
+```js
+{ id: 'r-001', cat: 'logica', n: 3, q: 'Enunciado (230 caracteres como mucho)', op: ['3 o 4 opciones, 95 caracteres'], ok: 1, exp: 'Por qué (300 caracteres)' }
+```
+
+`cat`: logica · agilidad · psicologia · autocontrol · emprender · decision · etica. `n` de 1 a 5 (nivel del entreno = 2 × n). Una respuesta defendible por razonamiento, no opiniones.
+
+## Aplicar cada lección — `src/content/aplicar.js`
+
+`{ 'id-leccion': { cuando (140), como (220), senal (110) } }`: se muestra al final de la lección, con el reto.
+
+## Uso del vocabulario — `src/content/vocabulario-uso/*.js`
+
+`{ 'palabra': { envez: 'expresión simple que mejora (70)', donde: 'situación donde usarla (80)' } }`

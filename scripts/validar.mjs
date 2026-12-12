@@ -100,8 +100,27 @@ async function simulaciones() {
   console.log(`Simulaciones: ${n}`);
 }
 
+const CATS_M = ['logica', 'agilidad', 'psicologia', 'autocontrol', 'emprender', 'decision', 'etica'];
+async function mente() {
+  const ids = new Set(); let n = 0;
+  for (const [f, l] of await cargar('mente')) for (const q of l) {
+    const d = `mente/${f} ${q?.id}`; if (!q.id || ids.has(q.id)) mal(d, 'id'); ids.add(q.id);
+    if (!CATS_M.includes(q.cat)) mal(d, 'cat'); if (![1, 2, 3, 4, 5].includes(q.n)) mal(d, 'n');
+    if (!txt(q.q, 10, 230) || !Array.isArray(q.op) || q.op.length < 3 || q.op.length > 4 || !q.op.every((o) => txt(o, 1, 95)) || !(q.ok >= 0 && q.ok < q.op.length) || !txt(q.exp, 10, 300)) mal(d, 'formato'); n++;
+  }
+  console.log(`Mente: ${n}`);
+}
+async function extras() {
+  const { default: ap } = await import(pathToFileURL(join(RAIZ, 'aplicar.js')).href);
+  for (const [k, v] of Object.entries(ap)) if (!txt(v.cuando, 10, 140) || !txt(v.como, 10, 220) || !txt(v.senal, 5, 110)) mal(`aplicar ${k}`, 'formato');
+  const usos = Object.assign({}, ...(await cargar('vocabulario-uso')).map(([, o]) => o));
+  const vocab = (await cargar('vocabulario')).flatMap(([, l]) => l);
+  const sin = vocab.filter((v) => !usos[v.p]).length; if (sin) ojo('vocabulario-uso', `${sin} palabras sin «en vez de»`);
+  console.log(`Aplicar: ${Object.keys(ap).length} lecciones · Uso de vocabulario: ${Object.keys(usos).length}`);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const partes = { vocabulario, ingles, preguntas, programas, simulaciones };
+  const partes = { vocabulario, ingles, preguntas, programas, simulaciones, mente, extras };
   for (const [k, f] of Object.entries(partes)) if (!solo || solo === k) await f();
   for (const a of avisos.slice(0, 40)) console.log('  aviso', a);
   if (avisos.length > 40) console.log(`  … y ${avisos.length - 40} avisos más`);
