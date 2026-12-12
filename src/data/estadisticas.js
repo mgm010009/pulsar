@@ -117,7 +117,7 @@ export function informe(p, cat, dias, fin = hoy()) {
 export const PUNTOS = { leccion: 30, 'leccion-c': 15, ejercicio: 2, sim: 20, calculo: 10, vocab: 10, usada: 10, ingles: 6, pregunta: 6, repaso: 1 };
 export function puntosPorDim(p, cat, desde = '0000') {
   const acc = acciones(p, cat);
-  for (const [f, d] of Object.entries(p.dias)) if (d.usada) acc.push({ f, dim: 'comunicacion', tipo: 'usada' });
+  for (const u of p.usadas || []) acc.push({ f: u.fecha, dim: 'comunicacion', tipo: 'usada' });
   const out = Object.fromEntries(Object.keys(DIMENSIONES).map((k) => [k, 0]));
   for (const x of acc) if (x.f >= desde) out[x.dim] += (PUNTOS[x.tipo] || 0) * (x.n || 1);
   return out;
@@ -131,7 +131,7 @@ export function nivelDe(pts, escala = 1) {
 
 export function hitos(p, cat) {
   const g = generales(p, cat);
-  const usadas = Object.values(p.dias).filter((d) => d.usada).length;
+  const usadas = (p.usadas || []).length;
   const sup = Math.max(0, ...Object.values(p.calculo.niveles || {}).flatMap((m) => Object.entries(m).filter(([, x]) => x.mejor >= 0.8).map(([n]) => Number(n))));
   const rep = Object.values(p.dias).reduce((s, d) => s + (d.rep || 0), 0);
   const l = [

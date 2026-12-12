@@ -115,6 +115,8 @@ async function extras() {
   for (const [k, v] of Object.entries(ap)) if (!txt(v.cuando, 10, 140) || !txt(v.como, 10, 220) || !txt(v.senal, 5, 110)) mal(`aplicar ${k}`, 'formato');
   const usos = Object.assign({}, ...(await cargar('vocabulario-uso')).map(([, o]) => o));
   const vocab = (await cargar('vocabulario')).flatMap(([, l]) => l);
+  const pract = Object.assign({}, ...(await cargar('vocabulario-practica')).map(([, o]) => o));
+  for (const v of vocab) { const x = pract[v.p]; if (!x) { ojo('vocabulario-practica', `falta «${v.p}»`); continue; } if (!x.hueco?.includes('___') || !x.forma || x.distractores?.length !== 3 || x.distractores.includes(x.forma) || !txt(x.corta, 10, 80) || !x.plantilla?.includes('___')) mal(`práctica «${v.p}»`, 'formato'); }
   const sin = vocab.filter((v) => !usos[v.p]).length; if (sin) ojo('vocabulario-uso', `${sin} palabras sin «en vez de»`);
   console.log(`Aplicar: ${Object.keys(ap).length} lecciones · Uso de vocabulario: ${Object.keys(usos).length}`);
 }

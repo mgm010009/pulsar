@@ -14,4 +14,5 @@ export const SIMULACIONES = cargar(import.meta.glob('./simulaciones/*.js', { eag
 export const MENTE = cargar(import.meta.glob('./mente/*.js', { eager: true })).flat();
 const usos = cargar(import.meta.glob('./vocabulario-uso/*.js', { eager: true }));
 export const USO_VOCAB = Object.assign({}, ...usos);
+export const PRACTICA_VOCAB = Object.assign({}, ...cargar(import.meta.glob('./vocabulario-practica/*.js', { eager: true })));
 export const APLICAR = Object.values(import.meta.glob('./aplicar.js', { eager: true }))[0]?.default || {};

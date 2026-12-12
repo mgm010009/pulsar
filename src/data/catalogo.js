@@ -1,6 +1,6 @@
 // Catálogo completo: contenido incluido + contenido generado con IA y guardado en el dispositivo.
 import { useMemo } from 'react';
-import { APLICAR, FRASES_EN, MENTE, PALABRAS_EN, PREGUNTAS, PROGRAMAS, SIMULACIONES, USO_VOCAB, VOCAB } from '../content/index.js';
+import { APLICAR, FRASES_EN, MENTE, PALABRAS_EN, PRACTICA_VOCAB, PREGUNTAS, PROGRAMAS, SIMULACIONES, USO_VOCAB, VOCAB } from '../content/index.js';
 import { clave } from '../lib/util.js';
 
 export function construirCatalogo(gen = {}) {
@@ -15,7 +15,7 @@ export function construirCatalogo(gen = {}) {
   for (const p of programas) p.modulos.forEach((m, mi) => m.lecciones.forEach((l, li) => lecciones.set(l.id, { leccion: l, programa: p, modulo: mi, pos: li })));
   const sims = [...SIMULACIONES, ...(gen.sim || []).map((s) => ({ ...s, ia: true }))];
   return {
-    mente: MENTE, usoVocab: USO_VOCAB, aplicar: APLICAR,
+    mente: MENTE, usoVocab: USO_VOCAB, practVocab: PRACTICA_VOCAB, aplicar: APLICAR,
     vocab, vocabIA: vocabIA.length, palabras: PALABRAS_EN, frases: FRASES_EN, preguntas: PREGUNTAS, programas, lecciones, sims,
     vocabPor: new Map(vocab.map((v) => [v.p, v])),
     enPor: new Map([...PALABRAS_EN, ...FRASES_EN].map((x) => [x.en, x])),

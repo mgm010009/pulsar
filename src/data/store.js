@@ -21,6 +21,7 @@ export const progresoVacio = () => ({
   sims: [],            // { id, fecha, final, valoracion, marcas }
   repaso: {},          // 'tipo:ref' → { tipo, ref, due, int, ease, reps, fallos, ult, creado }
   notas: [],           // { id, fecha, texto, ref?, titulo? }
+  usadas: [],          // palabras usadas en la vida real: { p, fecha, donde, frase? }
   relaciones: {},      // concepto → texto de la IA
 });
 

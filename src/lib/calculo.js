@@ -18,8 +18,8 @@ export function limiteS(modo, nivel, p) {
   if (modo === 'rapidas') return Math.round(5 + nivel * 0.9);
   if (modo === 'combinadas') return Math.round(9 + nivel * 2.4 + largo / 6);
   if (modo === 'desafio') return Math.round(12 + nivel * 2 + (largo > 40 ? largo / 7 : 0));
-  const lectura = (largo + (p?.op || []).join(' ').length) / 14;
-  return Math.round(Math.min(50, 8 + lectura + (p?.n || 1) * 3));
+  const lectura = (largo + (p?.op || []).join(' ').length) / 10;   // unas 10 letras por segundo leyendo con calma
+  return Math.round(Math.min(68, 13 + lectura + (p?.n || 1) * 4));
 }
 export const duracionEstimada = (modo, nivel) => Math.round(MODOS[modo].preguntas * limiteS(modo, nivel, { texto: modo === 'combinadas' ? '(12 + 7) × 3 − 4' : 'x'.repeat(30), q: 'x'.repeat(150), op: ['x'.repeat(150)], n: Math.ceil(nivel / 2) }) * 0.6);
 

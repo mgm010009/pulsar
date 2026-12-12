@@ -44,7 +44,7 @@ export function Entreno({ d }) {
         </div>
         <div className="nivel-info">
           <div><p className="nivel-nombre">{NIVELES[nivel]}</p>
-            <p className="mini mut">{MODOS[modo].preguntas} preguntas · unos {Math.max(1, Math.round(duracionEstimada(modo, nivel) / 60))} min · {modo === 'mente' ? 'de 15 a 45' : limiteS(modo, nivel, { texto: ejemplo(modo, nivel) })} s por pregunta</p></div>
+            <p className="mini mut">{MODOS[modo].preguntas} preguntas · unos {Math.max(1, Math.round(duracionEstimada(modo, nivel) / 60))} min · {modo === 'mente' ? `de ${limiteS('mente', nivel, { q: 'x'.repeat(90), op: ['x'.repeat(30), 'x'.repeat(30), 'x'.repeat(30)], n: Math.ceil(nivel / 2) })} a ${limiteS('mente', nivel, { q: 'x'.repeat(220), op: ['x'.repeat(80), 'x'.repeat(80), 'x'.repeat(80), 'x'.repeat(80)], n: Math.ceil(nivel / 2) })}` : limiteS(modo, nivel, { texto: ejemplo(modo, nivel) })} s por pregunta</p></div>
           <p className="mini mut2" style={{ textAlign: 'right' }}>{reg[nivel] ? `Tu mejor: ${Math.round(reg[nivel].mejor * 100)} %` : 'Aún no lo has intentado'}<br />Se supera con un {Math.round(SUPERADO * 100)} %</p>
         </div>
         {modo !== 'mente' && <div className="nivel-ej"><span className="mini mut2">Ejemplo</span><span className="num">{ejemplo(modo, nivel)}</span></div>}
