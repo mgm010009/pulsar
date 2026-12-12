@@ -1,6 +1,9 @@
 // Elección del contenido de cada día, sin repeticiones. Funciones puras: reciben el progreso (que modifican) y los repertorios.
 import { azar, barajar, clave, diasEntre, raiz, sumarDias } from '../lib/util.js';
 
+export const N_VOCAB = 3;   // palabras nuevas al día
+// Palabras fijadas a mano para un día concreto (las demás de ese día se devuelven al repertorio).
+export const FIJADAS = { '2026-12-12': ['dogmático', 'evasiva', 'en contrapartida'] };
 export const GRUPOS_VOCAB = [['adj'], ['sust'], ['verbo'], ['conector', 'adv'], ['expresion', 'locucion']];
 export const grupoDe = (t) => GRUPOS_VOCAB.findIndex((g) => g.includes(t));
 
@@ -56,11 +59,19 @@ export function prepararDia(p, fecha, rep) {
   let cambio = false;
   if (!d.vocab && rep.vocab.length) {
     d.vocab = [];
-    for (const g of barajar([0, 1, 2, 3, 4], r).sort((a, b) => a - b)) {
+    for (const g of barajar([0, 1, 2, 3, 4], r).slice(0, N_VOCAB).sort((a, b) => a - b)) {
       const v = elegirVocab(rep.vocab, p, fecha, g, r, d.vocab); if (!v) continue;
       d.vocab.push(v.p); marcar(p.vistos.vocab, clave(v.p), fecha);
     }
     cambio = true;
+  }
+  // Días que se prepararon con más palabras (antes eran cinco) o con palabras fijadas: se ajustan y las sobrantes vuelven al repertorio.
+  const fijadas = FIJADAS[fecha]?.filter((w) => rep.vocab.some((v) => v.p === w));
+  if (d.vocab && ((fijadas?.length && d.vocab.join() !== fijadas.join() && !d.fijado) || d.vocab.length > N_VOCAB)) {
+    const nuevas = fijadas?.length && !d.fijado ? fijadas : d.vocab.slice(0, N_VOCAB);
+    for (const w of d.vocab) if (!nuevas.includes(w) && p.vistos.vocab[clave(w)]?.f === fecha) delete p.vistos.vocab[clave(w)];
+    for (const w of nuevas) marcar(p.vistos.vocab, clave(w), fecha);
+    d.vocab = nuevas; if (fijadas?.length) d.fijado = true; cambio = true;
   }
   if (!d.en && rep.palabras.length && rep.frases.length) {
     const nivel = nivelIngles(p);

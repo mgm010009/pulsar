@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cat } from './data/contexto.js';
 import { actualizar, onFallo, useDatos } from './data/store.js';
 import { useCatalogo } from './data/catalogo.js';
-import { prepararDia } from './data/diario.js';
+import { FIJADAS, N_VOCAB, prepararDia } from './data/diario.js';
 import { hoy } from './lib/util.js';
 import { Nav, useAviso } from './ui/base.jsx';
 import { Icono } from './ui/iconos.jsx';
@@ -43,7 +43,8 @@ export function App() {
   useEffect(() => {
     if (!s.listo || s.error) return;
     const rep = { vocab: cat.vocab, palabras: cat.palabras, frases: cat.frases, preguntas: cat.preguntas };
-    if (!s.p.dias[fecha]?.vocab || !s.p.dias[fecha]?.en || !s.p.dias[fecha]?.q) actualizar((p) => { prepararDia(p, fecha, rep); });
+    const d = s.p.dias[fecha];
+    if (!d?.vocab || !d?.en || !d?.q || d.vocab.length > N_VOCAB || (FIJADAS[fecha] && !d.fijado)) actualizar((p) => { prepararDia(p, fecha, rep); });
   }, [s.listo, fecha, cat]);
   useEffect(() => { document.body.dataset.tab = tab; }, [tab]);
   // El botón atrás del sistema cierra la pantalla de encima.

@@ -440,3 +440,14 @@ mark.mal { background: rgba(255, 107, 125, .3); }
 .mision-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; color: #04101a; background: var(--acento2); box-shadow: 0 0 10px var(--acento); }
 .hecho-btn:disabled:not(.on) { opacity: .5; }
 .usadas { display: grid; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linea); }
+.situacion { padding: 12px; border-radius: 14px; background: rgba(126, 168, 255, .05); border: 1px solid var(--linea); transition: border-color .3s; }
+.situacion.ok { border-color: rgba(63, 224, 176, .5); } .situacion.mal { border-color: rgba(255, 181, 71, .5); }
+.chip.correcta { border-color: var(--ok); color: #bff8e6; }
+.chip:disabled { opacity: 1; }
+.uso-tarjeta { border-radius: 16px; background: rgba(12, 20, 42, .75); border: 1px solid var(--linea); overflow: hidden; }
+.uso-tarjeta.ab { border-color: color-mix(in srgb, var(--acento) 40%, transparent); }
+.uso-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; }
+.uso-cab strong { font-family: var(--f-tit); font-size: 17px; }
+.uso-cuerpo { display: grid; gap: 10px; padding: 0 14px 14px; animation: aparece .3s; }
+.uso-fila { display: flex; gap: 10px; align-items: flex-start; }
+.uso-fila > svg { flex: none; margin-top: 3px; color: var(--acento2); }

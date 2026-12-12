@@ -98,7 +98,7 @@ export function informe(p, cat, dias, fin = hoy()) {
   const dims = porDimension(p, cat);
   const recs = [];
   const posibles = dias * 4;
-  if (act.habitos < posibles * 0.4) recs.push('Elige un solo hábito ancla (por ejemplo, las cinco palabras con el café) y hazlo cada día antes de añadir los demás. Mejor poco y diario que mucho a ratos.');
+  if (act.habitos < posibles * 0.4) recs.push('Elige un solo hábito ancla (por ejemplo, las tres palabras con el café) y hazlo cada día antes de añadir los demás. Mejor poco y diario que mucho a ratos.');
   const pend = pendientes(p, fin).length;
   if (pend > 15) recs.push(`Tienes ${pend} repasos acumulados. Hazlos en tandas de 10: cinco minutos al día bastan para ponerte al día.`);
   const flojas = Object.entries(p.lecciones).filter(([, x]) => x.fin && x.consolida === false).map(([id]) => cat.lecciones.get(id)?.leccion.titulo).filter(Boolean);

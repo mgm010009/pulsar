@@ -59,7 +59,7 @@ export function Ajustes() {
       <div className="titulo-sec"><h2>Repertorio</h2></div>
       <section className="panel">
         <div className="entre peq"><span className="mut">Palabras y expresiones</span><b className="num">{cat.vocab.length}{cat.vocabIA ? ` (${cat.vocabIA} con IA)` : ''}</b></div>
-        <div className="entre peq" style={{ marginTop: 6 }}><span className="mut">Nuevas que quedan por salir</span><b className="num">{quedan} · {Math.floor(quedan / 5)} días</b></div>
+        <div className="entre peq" style={{ marginTop: 6 }}><span className="mut">Nuevas que quedan por salir</span><b className="num">{quedan} · {Math.floor(quedan / 3)} días</b></div>
         <div className="entre peq" style={{ marginTop: 6 }}><span className="mut">Inglés (palabras / frases)</span><b className="num">{cat.palabras.length} / {cat.frases.length}</b></div>
         <div className="entre peq" style={{ marginTop: 6 }}><span className="mut">Preguntas del día</span><b className="num">{cat.preguntas.length}</b></div>
         <div className="entre peq" style={{ marginTop: 6 }}><span className="mut">Lecciones escritas</span><b className="num">{[...cat.lecciones.values()].filter((x) => x.leccion.bloques).length} de {cat.lecciones.size}</b></div>

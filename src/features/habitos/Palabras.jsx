@@ -28,7 +28,6 @@ const Pasos = ({ paso, set, hecho }) => (
     {['Descubre', 'Practica', 'Úsala'].map((t, i) => <button key={t} className={`${paso === i ? 'on' : ''} ${i < paso || (hecho && i < 2) ? 'hecho' : ''}`} onClick={() => set(i)}><span className="num">{i + 1}</span>{t}</button>)}
   </div>
 );
-const DONDE = ['Conversación', 'Mensaje', 'Trabajo o clase', 'Por escrito'];
 
 // ——— Vocabulario español ———
 export function Vocabulario({ fecha, d }) {
@@ -73,18 +72,18 @@ export function Vocabulario({ fecha, d }) {
         </div>
         <div className="fila" style={{ justifyContent: 'center', gap: 18, marginTop: 14 }}>
           <button className="enlace" onClick={() => nav.abrir('historialVocab')}><Icono n="libro" t={15} style={{ verticalAlign: '-3px' }} /> Historial</button>
-          <button className="enlace" onClick={() => { cambiar((q) => renovarPalabras(q, fecha, cat.vocab)); setI(0); setPaso(0); }}><Icono n="cambiar" t={15} style={{ verticalAlign: '-3px' }} /> Cambiar las cinco</button>
+          <button className="enlace" onClick={() => { cambiar((q) => renovarPalabras(q, fecha, cat.vocab)); setI(0); setPaso(0); }}><Icono n="cambiar" t={15} style={{ verticalAlign: '-3px' }} /> Cambiar las tres</button>
         </div>
         {quedan < 60 && <p className="mini mut2 centro" style={{ marginTop: 10 }}>Quedan {quedan} palabras nuevas en el repertorio{quedan < 30 ? '. Amplíalo con IA en Ajustes.' : '.'}</p>}
       </>}
 
       {paso === 1 && <PracticaVocab key={d.vocab.join()} ws={ws} fecha={fecha} hecho={d.hecho?.vocab} alAcabar={() => setPaso(2)} />}
-      {paso === 2 && <UsalaHoy ws={ws} fecha={fecha} d={d} />}
+      {paso === 2 && <UsalaHoy ws={ws} fecha={fecha} />}
     </>
   );
 }
 
-// Cinco frases con hueco: hay que elegir la palabra bien conjugada o concordada.
+// Frases con hueco: hay que elegir la palabra bien conjugada o concordada.
 function PracticaVocab({ ws, fecha, hecho, alAcabar }) {
   const cat = useCat();
   const preguntas = useMemo(() => { const r = azar(fecha + ws.map((w) => w.p).join()); return barajar(ws, r).map((v) => {
@@ -104,7 +103,7 @@ function PracticaVocab({ ws, fecha, hecho, alAcabar }) {
     <div className="panel centro entrada" style={{ padding: 22 }}>
       <p className="num" style={{ fontSize: 40, fontWeight: 700 }}>{ok}/{preguntas.length}</p>
       <p className="mut">{!fallos.length ? 'Perfecto: ya las usas bien en contexto.' : `Repasarás antes: ${fallos.join(', ')}.`}</p>
-      <button className="btn ancho" style={{ marginTop: 16 }} onClick={alAcabar}>Ahora, úsala de verdad<Icono n="flecha" t={17} /></button>
+      <button className="btn ancho" style={{ marginTop: 16 }} onClick={alAcabar}>Ver cuándo usarlas<Icono n="flecha" t={17} /></button>
     </div>
   ); }
   const ver = elegida !== null; const bien = elegida === q.correcta;
@@ -122,62 +121,60 @@ function PracticaVocab({ ws, fecha, hecho, alAcabar }) {
   );
 }
 
-// «Úsala»: una misión guiada para usar una palabra hoy fuera de la app, y registro de dónde se usó.
-function UsalaHoy({ ws, fecha, d }) {
+// «Úsala»: cuándo y cómo usar cada palabra, con un juego para unir palabra y situación. Nada obligatorio.
+function UsalaHoy({ ws, fecha }) {
   const { p } = useDatos(); const cat = useCat(); const avisar = useAviso();
-  const [frase, setFrase] = useState(''); const [donde, setDonde] = useState(null);
-  const usadasHoy = p.usadas.filter((u) => u.fecha === fecha).map((u) => u.p);
-  const elegida = d.usar && ws.find((w) => w.p === d.usar);
-  const elegir = (w) => { setFrase(''); setDonde(null); actualizar((x) => { x.dias[fecha].usar = w; }); };
-  const incluye = elegida && frase.trim() && hueco(frase, elegida.p);
-  const usada = () => {
-    actualizar((x) => { x.usadas.push({ p: elegida.p, fecha, donde, frase: frase.trim() || null }); const dd = x.dias[fecha]; dd.usada = true; delete dd.usar; anadir(x, 'vocab', elegida.p, fecha, 4); });
-    avisar(`«${elegida.p}» ya es tuya: la has usado`);
-  };
-  const recientes = p.usadas.slice(-4).reverse();
-  if (!elegida) return (
-    <div className="usala">
-      <p className="b-etq">{usadasHoy.length ? 'Otra más (opcional)' : 'Tu misión de hoy'}</p>
-      <h3 className="usala-tit">{usadasHoy.length ? `Ya has usado ${usadasHoy.join(', ')}. ¿Te atreves con otra?` : 'Elige una palabra y úsala hoy en una conversación o un mensaje.'}</h3>
-      <p className="peq mut" style={{ marginTop: 6 }}>Usarla una sola vez de verdad la fija más que leerla diez veces. Elige la que mejor encaje con tu día.</p>
-      <div className="pila" style={{ marginTop: 14, gap: 8 }}>
-        {ws.filter((w) => !usadasHoy.includes(w.p)).map((w) => (
-          <button key={w.p} className="usala-op" onClick={() => elegir(w.p)}>
-            <strong>{w.p}</strong><span className="mini mut">{cat.usoVocab[w.p]?.donde || cat.practVocab[w.p]?.corta}</span>
-          </button>
-        ))}
-      </div>
-      {recientes.length > 0 && <Usadas recientes={recientes} total={p.usadas.length} />}
-    </div>
-  );
-  const uso = cat.usoVocab[elegida.p]; const pr = cat.practVocab[elegida.p];
+  const situaciones = useMemo(() => barajar(ws.filter((w) => cat.usoVocab[w.p]).map((w) => ({ w: w.p, donde: cat.usoVocab[w.p].donde })), azar(`s${fecha}${ws.map((w) => w.p).join()}`)), [ws, fecha, cat]);
+  const [resp, setResp] = useState({});
+  const [abierta, setAbierta] = useState(ws[0]?.p);
+  const hechas = Object.keys(resp).length; const aciertos = situaciones.filter((s) => resp[s.w] === s.w).length;
+  const usadas = new Set(p.usadas.filter((u) => u.fecha === fecha).map((u) => u.p));
+  const marcarUsada = (w) => { if (usadas.has(w)) return; actualizar((x) => { x.usadas.push({ p: w, fecha }); x.dias[fecha].usada = true; anadir(x, 'vocab', w, fecha, 4); }); avisar(`Anotado: has usado «${w}»`); };
   return (
-    <div className="usala">
-      <div className="entre"><p className="b-etq" style={{ margin: 0 }}>Tu palabra para hoy</p><button className="enlace mini" onClick={() => actualizar((x) => { delete x.dias[fecha].usar; })}>Cambiar</button></div>
-      <h3 className="palabra-p grande" style={{ margin: '6px 0 2px' }}>{elegida.p}</h3>
-      <p className="peq mut">{pr?.corta || elegida.d}</p>
-      <ol className="mision">
-        <li><span className="mision-n num">1</span><div><strong>Dónde encaja</strong><p className="peq mut">{uso?.donde || 'En una conversación de hoy'}{uso ? `, en lugar de decir «${uso.envez}».` : '.'}</p></div></li>
-        <li><span className="mision-n num">2</span><div><strong>Prepara tu frase</strong>
-          {pr?.plantilla && <p className="peq mut" style={{ marginTop: 2 }}>Complétala a tu manera: «<ConHueco frase={pr.plantilla} />»</p>}
-          <textarea className="campo" style={{ minHeight: 64, marginTop: 8 }} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder="Escribe cómo la dirías tú (opcional)" />
-          {frase.trim().length > 8 && <p className={`mini ${incluye ? 'ok-txt' : 'ambar-txt'}`} style={{ marginTop: 4 }}>{incluye ? 'Bien: tu frase incluye la palabra.' : `Tu frase todavía no incluye «${elegida.p}».`}</p>}
-        </div></li>
-        <li><span className="mision-n num">3</span><div><strong>Cuando la uses, márcalo</strong>
-          <div className="fila" style={{ flexWrap: 'wrap', gap: 6, marginTop: 8 }}>{DONDE.map((x) => <button key={x} className={`chip ${donde === x ? 'on' : ''}`} onClick={() => setDonde(x)}>{x}</button>)}</div>
-        </div></li>
-      </ol>
-      <button className="hecho-btn" onClick={usada} disabled={!donde}><span className="hecho-circ"><Icono n="ok" t={18} grosor={2.4} /></span>{donde ? 'La he usado' : 'Elige dónde la has usado'}</button>
-      {recientes.length > 0 && <Usadas recientes={recientes} total={p.usadas.length} />}
-    </div>
+    <>
+      {situaciones.length > 1 && (
+        <div className="usala">
+          <p className="b-etq">¿Dónde encaja cada una?</p>
+          <p className="peq mut" style={{ marginBottom: 12 }}>Toca la palabra que usarías en cada situación.</p>
+          <div className="pila" style={{ gap: 10 }}>
+            {situaciones.map((s) => { const r = resp[s.w]; const ok = r === s.w; return (
+              <div key={s.w} className={`situacion ${r ? (ok ? 'ok' : 'mal') : ''}`}>
+                <p className="peq">{s.donde}</p>
+                <div className="fila" style={{ flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                  {ws.map((w) => <button key={w.p} className={`chip ${r === w.p ? 'on' : ''} ${r && w.p === s.w ? 'correcta' : ''}`} disabled={Boolean(r)} onClick={() => setResp((x) => ({ ...x, [s.w]: w.p }))}>{w.p}</button>)}
+                </div>
+                {r && !ok && <p className="mini ambar-txt" style={{ marginTop: 6 }}>Aquí encaja mejor «{s.w}».</p>}
+              </div>
+            ); })}
+          </div>
+          {hechas === situaciones.length && <p className={`peq ${aciertos === hechas ? 'ok-txt' : 'mut'}`} style={{ marginTop: 12, fontWeight: 600 }}>{aciertos === hechas ? 'Perfecto: ya sabes cuándo usar cada una.' : `${aciertos} de ${hechas}. Mira abajo cuándo encaja cada una.`}</p>}
+        </div>
+      )}
+
+      <p className="b-etq" style={{ margin: '18px 2px 8px' }}>Cómo usarlas</p>
+      <div className="pila" style={{ gap: 8 }}>
+        {ws.map((w) => { const uso = cat.usoVocab[w.p]; const pr = cat.practVocab[w.p]; const ab = abierta === w.p; return (
+          <div key={w.p} className={`uso-tarjeta ${ab ? 'ab' : ''}`}>
+            <button className="uso-cab" onClick={() => setAbierta(ab ? null : w.p)} aria-expanded={ab}>
+              <span style={{ textAlign: 'left' }}><strong>{w.p}</strong><span className="mini mut" style={{ display: 'block' }}>{pr?.corta || TIPOS_VOCAB[w.t]}</span></span>
+              {usadas.has(w.p) ? <span className="chip on" style={{ height: 22 }}>Usada</span> : <Icono n="derecha" t={16} style={{ transform: ab ? 'rotate(90deg)' : 'none', transition: 'transform .2s', color: 'var(--texto3)' }} />}
+            </button>
+            {ab && (
+              <div className="uso-cuerpo">
+                {uso && <div className="uso-fila"><Icono n="reloj" t={16} /><div><span className="ficha-uso-et">Cuándo</span><p className="peq">{uso.donde}</p></div></div>}
+                {uso && <div className="uso-fila"><Icono n="cambiar" t={16} /><div><span className="ficha-uso-et">En vez de decir</span><p className="peq">«{uso.envez}» → <b>{w.p}</b></p></div></div>}
+                {pr?.plantilla && <div className="uso-fila"><Icono n="chispa" t={16} /><div><span className="ficha-uso-et">Una forma de empezar</span><p className="peq">«<ConHueco frase={pr.plantilla} />»</p></div></div>}
+                <div className="uso-fila"><Icono n="nota" t={16} /><div><span className="ficha-uso-et">Ejemplo</span><p className="peq" style={{ fontStyle: 'italic', color: 'var(--hielo)' }}>«<Resaltada frase={w.e.replace(/^«|»$/g, '')} palabra={w.p} />»</p></div></div>
+                {!usadas.has(w.p) && <button className="enlace" style={{ marginTop: 4 }} onClick={() => marcarUsada(w.p)}>¿La has usado hoy? Anótalo</button>}
+              </div>
+            )}
+          </div>
+        ); })}
+      </div>
+      {p.usadas.length > 0 && <p className="mini mut2 centro" style={{ marginTop: 12 }}>Has usado {p.usadas.length} {p.usadas.length === 1 ? 'palabra' : 'palabras'} en tu día a día.</p>}
+    </>
   );
 }
-const Usadas = ({ recientes, total }) => (
-  <div className="usadas">
-    <p className="mini mut2">Palabras que ya usas · {total}</p>
-    {recientes.map((u, i) => <div key={i} className="entre peq"><span><b>{u.p}</b>{u.frase ? <span className="mut"> · «{u.frase.length > 38 ? `${u.frase.slice(0, 36)}…` : u.frase}»</span> : null}</span><span className="mini mut2">{u.donde ? `${u.donde.toLowerCase()} · ` : ''}{fechaCorta(u.fecha)}</span></div>)}
-  </div>
-);
 
 // ——— Inglés diario ———
 export function Ingles({ fecha, d }) {
